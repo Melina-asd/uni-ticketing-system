@@ -25,16 +25,33 @@ class Ticket(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
-    priority: Mapped[TicketPriority] = mapped_column(Enum(TicketPriority), nullable=False, default=TicketPriority.normal)
-    status: Mapped[TicketStatus] = mapped_column(Enum(TicketStatus), nullable=False, default=TicketStatus.registered)
-    created_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    priority: Mapped[TicketPriority] = mapped_column(
+        Enum(TicketPriority), nullable=False, default=TicketPriority.normal
+    )
+    status: Mapped[TicketStatus] = mapped_column(
+        Enum(TicketStatus), nullable=False, default=TicketStatus.registered
+    )
+    created_at: Mapped[DateTime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
     student_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     assigned_to: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     department_id: Mapped[int] = mapped_column(Integer, ForeignKey("departments.id"), nullable=False)
 
-    student: Mapped["User"] = relationship("User", foreign_keys=[student_id], back_populates="submitted_tickets")
-    assignee: Mapped["User | None"] = relationship("User", foreign_keys=[assigned_to], back_populates="assigned_tickets")
+    student: Mapped["User"] = relationship(
+        "User", foreign_keys=[student_id], back_populates="submitted_tickets"
+    )
+    assignee: Mapped["User | None"] = relationship(
+        "User", foreign_keys=[assigned_to], back_populates="assigned_tickets"
+    )
     department: Mapped["Department"] = relationship("Department", back_populates="tickets")
-    messages: Mapped[list["Message"]] = relationship("Message", back_populates="ticket", cascade="all, delete-orphan")
-    attachments: Mapped[list["Attachment"]] = relationship("Attachment", back_populates="ticket", cascade="all, delete-orphan")
+    messages: Mapped[list["Message"]] = relationship(
+        "Message", back_populates="ticket", cascade="all, delete-orphan"
+    )
+    attachments: Mapped[list["Attachment"]] = relationship(
+        "Attachment", back_populates="ticket", cascade="all, delete-orphan"
+    )
+    history: Mapped[list["TicketHistory"]] = relationship(
+        "TicketHistory", back_populates="ticket", cascade="all, delete-orphan"
+    )
