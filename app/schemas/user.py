@@ -33,3 +33,23 @@ class UserRead(UserBase):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+
+class UserAdminCreate(BaseModel):
+    email: EmailStr
+    password: str = Field(..., min_length=8)
+    role: UserRole = UserRole.student
+    department_id: int | None = None
+
+
+class UserAdminUpdate(BaseModel):
+    email: EmailStr | None = None
+    password: str | None = Field(None, min_length=8)
+    role: UserRole | None = None
+    department_id: int | None = None
+
+
+class UserSelfUpdate(BaseModel):
+    email: EmailStr | None = None
+    password: str | None = Field(default=None, min_length=6, max_length=128)

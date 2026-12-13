@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import get_db
-from app.routers import auth
+from app.routers import auth, departments, users
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -45,3 +45,5 @@ def health_db(db: Session = Depends(get_db)):
 
 # ثبت روترهای نسخه اول API (هر ماژول پیشوند اختصاصی خودش را دارد)
 app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
+app.include_router(users.router, prefix=settings.API_V1_PREFIX)
+app.include_router(departments.router, prefix=settings.API_V1_PREFIX)

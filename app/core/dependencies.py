@@ -65,3 +65,7 @@ def require_roles(*allowed_roles: UserRole) -> Callable[[CurrentUser], User]:
 
 get_current_admin = require_roles(UserRole.admin)
 get_current_staff_or_admin = require_roles(UserRole.staff, UserRole.admin)
+
+# نام‌های مستعار استاندارد برای هماهنگی کامل با تمام روترهای پروژه
+require_admin = get_current_admin
+require_staff_or_admin = get_current_staff_or_admin
