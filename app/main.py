@@ -1,10 +1,16 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.db.session import get_db
+from app.routers import auth
 
 app = FastAPI(
-    title="UniTicket API",
+    title=settings.PROJECT_NAME,
     description="سامانه تیکتینگ دانشگاهی",
-    version="0.1.0",
+    version=settings.VERSION,
 )
 
 app.add_middleware(
@@ -19,8 +25,8 @@ app.add_middleware(
 @app.get("/", tags=["root"])
 def root():
     return {
-        "name": "UniTicket API",
-        "version": "0.1.0",
+        "name": settings.PROJECT_NAME,
+        "version": settings.VERSION,
         "docs": "/docs",
         "health": "/health",
     }
@@ -31,23 +37,11 @@ def health():
     return {"status": "ok"}
 
 
-
-
-
-
-
-
-
-
-
-from fastapi import Depends
-from sqlalchemy import text
-from sqlalchemy.orm import Session
-
-from app.db.session import get_db
-
-
 @app.get("/health/db", tags=["root"])
 def health_db(db: Session = Depends(get_db)):
     db.execute(text("SELECT 1"))
     return {"status": "ok", "database": "connected"}
+
+
+# ثبت روترهای نسخه اول API (هر ماژول پیشوند اختصاصی خودش را دارد)
+app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
