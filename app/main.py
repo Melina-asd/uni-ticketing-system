@@ -1,10 +1,22 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.routers import auth, tickets
+from app.core.config import settings
 
 app = FastAPI(
     title="UniTicket API",
     description="سامانه تیکتینگ دانشگاهی",
     version="0.1.0",
+)
+
+app.include_router(
+    auth.router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    tickets.router,
+    prefix=settings.API_V1_PREFIX,
 )
 
 app.add_middleware(
@@ -29,6 +41,8 @@ def root():
 @app.get("/health", tags=["root"])
 def health():
     return {"status": "ok"}
+
+
 
 
 
