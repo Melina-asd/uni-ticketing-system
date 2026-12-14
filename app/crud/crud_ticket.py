@@ -1,0 +1,111 @@
+from sqlalchemy.orm import Session
+
+from app.models.ticket import Ticket, TicketStatus, TicketPriority
+from app.schemas.ticket import TicketCreate
+
+
+def create_ticket(
+    db: Session,
+    ticket_data: TicketCreate,
+    student_id: int
+) -> Ticket:
+    """Create a new ticket."""
+
+    new_ticket = Ticket(
+        **ticket_data.model_dump(),
+        student_id=student_id
+    )
+
+    db.add(new_ticket)
+    db.commit()
+    db.refresh(new_ticket)
+
+    return new_ticket
+
+
+def get_ticket_by_id(
+    db: Session,
+    ticket_id: int
+) -> Ticket | None:
+    """Get a ticket by its ID."""
+
+    return db.query(Ticket).filter(
+        Ticket.id == ticket_id
+    ).first()
+
+
+def get_tickets(
+    db: Session,
+    student_id: int | None = None,
+    assigned_to: int | None = None,
+    department_id: int | None = None,
+    status: TicketStatus | None = None,
+    priority: TicketPriority | None = None,
+    skip: int = 0,
+    limit: int = 100
+) -> list[Ticket]:
+    """Get tickets with optional filters."""
+
+    query = db.query(Ticket)
+
+    if student_id is not None:
+        query = query.filter(Ticket.student_id == student_id)
+
+    if assigned_to is not None:
+        query = query.filter(Ticket.assigned_to == assigned_to)
+
+    if department_id is not None:
+        query = query.filter(Ticket.department_id == department_id)
+
+    if status is not None:
+        query = query.filter(Ticket.status == status)
+
+    if priority is not None:
+        query = query.filter(Ticket.priority == priority)
+
+    return (
+        query.order_by(Ticket.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
+
+
+def update_ticket_status(
+    db: Session,
+    ticket_id: int,
+    new_status: TicketStatus
+) -> Ticket | None:
+    """Update the status of a ticket."""
+
+    ticket = get_ticket_by_id(db, ticket_id)
+
+    if ticket is None:
+        return None
+
+    ticket.status = new_status
+
+    db.commit()
+    db.refresh(ticket)
+
+    return ticket
+
+
+def assign_ticket(
+    db: Session,
+    ticket_id: int,
+    assigned_to: int | None
+) -> Ticket | None:
+    """Assign or unassign a ticket."""
+
+    ticket = get_ticket_by_id(db, ticket_id)
+
+    if ticket is None:
+        return None
+
+    ticket.assigned_to = assigned_to
+
+    db.commit()
+    db.refresh(ticket)
+
+    return ticket
