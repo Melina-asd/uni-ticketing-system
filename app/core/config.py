@@ -1,4 +1,6 @@
 from functools import lru_cache
+from urllib.parse import quote_plus
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,6 +23,8 @@ class Settings(BaseSettings):
     POSTGRES_DB: str = "uniticket"
     POSTGRES_HOST: str = "db"
     POSTGRES_PORT: int = 5432
+    POSTGRES_SSLMODE: str = "disable"
+
     DATABASE_URL: str | None = None
 
     SECRET_KEY: str = "change-me"
@@ -44,9 +48,13 @@ class Settings(BaseSettings):
                 )
         else:
             self.DATABASE_URL = (
-                f"postgresql+psycopg2://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}"
-                f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
+                f"postgresql+psycopg2://{self.POSTGRES_USER}:"
+                f"{quote_plus(self.POSTGRES_PASSWORD)}"
+                f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/"
+                f"{self.POSTGRES_DB}"
+                f"?sslmode={self.POSTGRES_SSLMODE}"
             )
+
         return self
 
 
