@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UniTicket — وایرفریم پنل دانشجو</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fa;color:#172237;font:1rem/1.75 Tahoma,sans-serif}header,.wrap{max-width:58rem;margin:auto;padding:1rem}header{display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap}header strong{color:#173f83;font-size:1.2rem}.muted{color:#4e5e74}nav,.actions{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}a{color:#17428c}a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #946100;outline-offset:3px}main>section,.ticket,.message{background:#fff;border:1px solid #d3dbe7;border-radius:.85rem;padding:1rem}main>section{padding:clamp(1rem,4vw,2rem)}h1,h2,h3,p{margin-block-start:0}h1{line-height:1.45;margin-block-end:.4rem}h2{font-size:1.1rem}h3{font-size:1rem;margin-block-end:.25rem}.note{background:#eaf1fc;border-radius:.6rem;padding:.7rem 1rem}.ticket{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem}.ticket p,.message p{margin:0}.badge{display:inline-block;background:#dfeaff;color:#173f83;padding:.15rem .65rem;border-radius:2rem;font-size:.9rem}.button,button{display:inline-block;background:#1a438b;color:#fff;padding:.55rem .9rem;border:1px solid #1a438b;border-radius:.55rem;text-decoration:none;font:inherit;cursor:pointer}nav a{padding:.25rem .5rem}nav a[aria-current]{font-weight:bold;text-decoration-thickness:.16em}label{display:block;font-weight:bold}input,textarea,select{display:block;width:100%;max-width:100%;border:1px solid #8290a4;border-radius:.45rem;padding:.5rem;font:inherit;background:#fff;color:inherit}textarea{resize:vertical}form{display:grid;gap:1rem}.fields,.meta{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.meta{margin:1rem 0}.meta dt{font-weight:bold}.meta dd{margin:0}.message{margin-block-end:.75rem;background:#f7f9fd}small{display:block}.section-gap{margin-block-start:1.5rem}.button.secondary{background:#fff;color:#17428c}section[hidden]{display:none}@media(max-width:34rem){.fields,.meta{grid-template-columns:1fr;gap:.6rem}}
+</style>
+</head>
+<body>
+<header><strong lang="en" dir="ltr">UniTicket</strong><span class="muted">پنل دانشجو · وایرفریم اسپرینت دوم</span></header>
+<div class="wrap">
+<p class="note">این طرح کلیک‌پذیر است؛ داده‌ها نمونه‌اند و هیچ تیکت، فایل یا پیامی ذخیره نمی‌شود.</p>
+<nav aria-label="مسیرهای نمونه"><a href="#tickets">تیکت‌های من</a><a href="#new-ticket">ثبت تیکت</a><a href="#ticket-detail">جزئیات نمونه</a></nav>
+<main>
+<section id="tickets" aria-labelledby="tickets-heading">
+<h1 id="tickets-heading" tabindex="-1">تیکت‌های من</h1>
+<p class="muted">درخواست‌های ثبت‌شده و آخرین وضعیت آن‌ها را اینجا ببینید.</p>
+<a class="button" href="#new-ticket">ثبت تیکت جدید</a>
+<article class="ticket section-gap">
+<div><h2><a href="#ticket-detail">پیگیری خطای انتخاب واحد</a></h2><p class="muted">شناسه <bdi>UT-1042</bdi> · دپارتمان آموزش · ۱۴ آذر ۱۴۰۵</p></div>
+<span class="badge">در حال بررسی</span>
+</article>
+</section>
+<section id="new-ticket" aria-labelledby="new-heading" hidden>
+<h1 id="new-heading" tabindex="-1">ثبت تیکت جدید</h1>
+<p class="muted">دپارتمان مرتبط را انتخاب کنید تا درخواست به همان بخش برسد.</p>
+<form id="ticket-form">
+<div class="fields"><div><label for="department">دپارتمان</label><select id="department" required><option value="">انتخاب کنید</option><option>آموزش</option><option>مالی</option><option>فناوری اطلاعات</option></select></div><div><label for="priority">اولویت</label><select id="priority"><option>کم</option><option selected>عادی</option><option>زیاد</option><option>فوری</option></select></div></div>
+<div><label for="subject">موضوع</label><input id="subject" required></div>
+<div><label for="description">توضیحات</label><textarea id="description" rows="4" required></textarea></div>
+<div><label for="attachment">فایل پیوست (اختیاری)</label><input id="attachment" type="file" accept="image/*,application/pdf" aria-describedby="file-hint"><small class="muted" id="file-hint">تصویر یا PDF؛ در این طرح فایل ارسال نمی‌شود.</small></div>
+<div class="actions"><button type="submit">پیش‌نمایش نتیجه ثبت</button><a class="button secondary" href="#tickets">انصراف</a></div>
+</form>
+</section>
+<section id="ticket-detail" aria-labelledby="detail-heading" hidden>
+<a href="#tickets">بازگشت به تیکت‌های من</a>
+<h1 id="detail-heading" tabindex="-1">پیگیری خطای انتخاب واحد</h1>
+<p><bdi>UT-1042</bdi> · <span id="status" class="badge">در حال بررسی</span></p>
+<p id="demo-result" class="note" hidden>این صفحه فقط نتیجهٔ نمونه را نشان می‌دهد؛ اطلاعات فرم ذخیره نشده‌اند.</p>
+<dl class="meta"><div><dt>دپارتمان</dt><dd>آموزش</dd></div><div><dt>اولویت</dt><dd>عادی</dd></div><div><dt>زمان ثبت نمونه</dt><dd>۱۴ آذر ۱۴۰۵</dd></div><div><dt>پیوست</dt><dd>بدون پیوست</dd></div></dl>
+<h2>متن درخواست</h2><p>هنگام ثبت درس در سامانه انتخاب واحد پیام خطا دریافت می‌کنم.</p>
+<h2 class="section-gap">گفت‌وگو</h2>
+<div id="sample-message" class="message"><h3>کارشناس آموزش</h3><small class="muted">۱۴ آذر ۱۴۰۵، ساعت ۱۰:۲۰</small><p>درخواست دریافت شد. لطفاً نام درس را در پاسخ بنویسید.</p></div>
+<p id="empty-message" class="muted" hidden>هنوز پیامی ثبت نشده است.</p>
+<label for="reply">پیام تکمیلی</label><textarea id="reply" rows="3" placeholder="متن پیام…"></textarea>
+<small class="muted">در وایرفریم امکان ارسال پیام فعال نیست.</small>
+</section>
+</main>
+</div>
+<script>
+const views = ['tickets', 'new-ticket', 'ticket-detail'];
+let preview = false;
+function showView(focusHeading) {
+  const hash = location.hash.slice(1);
+  const active = views.includes(hash) ? hash : 'tickets';
+  for (const id of views) document.getElementById(id).hidden = id !== active;
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  document.getElementById('demo-result').hidden = !preview;
+  document.getElementById('sample-message').hidden = preview;
+  document.getElementById('empty-message').hidden = !preview;
+  document.getElementById('status').textContent = preview ? 'ثبت‌شده' : 'در حال بررسی';
+  if (focusHeading) document.querySelector('#' + active + ' h1').focus();
+  if (active !== 'ticket-detail') preview = false;
+}
+document.getElementById('ticket-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  preview = true;
+  location.hash = 'ticket-detail';
+});
+window.addEventListener('hashchange', () => showView(true));
+showView(false);
+</script>
+</body>
+</html>
