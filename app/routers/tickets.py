@@ -64,7 +64,13 @@ def get_tickets(
     if current_user.role == UserRole.student:
         filters["student_id"] = current_user.id
     elif current_user.role == UserRole.staff:
-        filters["assigned_to"] = current_user.id
+        if current_user.department_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Staff member has no assigned department",
+        )
+
+        filters["department_id"] = current_user.department_id
 
     return crud_ticket.get_tickets(db=db, **filters)
 
@@ -86,7 +92,10 @@ def get_ticket(
     if current_user.role == UserRole.student:
         allowed = ticket.student_id == current_user.id
     elif current_user.role == UserRole.staff:
-        allowed = ticket.assigned_to == current_user.id
+        allowed = (
+            current_user.department_id is not None
+            and ticket.department_id == current_user.department_id
+    )
     else:
         allowed = True
 
@@ -131,6 +140,7 @@ def update_ticket_status(
         db=db,
         ticket_id=ticket_id,
         new_status=data.status,
+        changed_by=current_user.id,
     )
 
 @router.patch(

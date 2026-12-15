@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-
+from app.models.ticket_history import TicketHistory
 from app.models.ticket import Ticket, TicketStatus, TicketPriority
 from app.schemas.ticket import TicketCreate
 
@@ -74,19 +74,38 @@ def get_tickets(
 def update_ticket_status(
     db: Session,
     ticket_id: int,
-    new_status: TicketStatus
+    new_status: TicketStatus,
+    changed_by: int,
 ) -> Ticket | None:
-    """Update the status of a ticket."""
+    """Update ticket status and record its history."""
 
     ticket = get_ticket_by_id(db, ticket_id)
 
     if ticket is None:
         return None
 
-    ticket.status = new_status
+    old_status = ticket.status
 
-    db.commit()
-    db.refresh(ticket)
+    # Do not create history if status has not changed.
+    if old_status == new_status:
+        return ticket
+
+    history = TicketHistory(
+        ticket_id=ticket.id,
+        changed_by=changed_by,
+        old_status=old_status.value,
+        new_status=new_status.value,
+    )
+
+    ticket.status = new_status
+    db.add(history)
+
+    try:
+        db.commit()
+        db.refresh(ticket)
+    except Exception:
+        db.rollback()
+        raise
 
     return ticket
 
