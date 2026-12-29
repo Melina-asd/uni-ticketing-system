@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from uuid import uuid4
 from app.models.ticket_history import TicketHistory
 from app.models.ticket import Ticket, TicketStatus, TicketPriority
 from app.schemas.ticket import TicketCreate
@@ -9,16 +10,24 @@ def create_ticket(
     ticket_data: TicketCreate,
     student_id: int
 ) -> Ticket:
-    """Create a new ticket."""
+    """Create a new ticket with a unique tracking number."""
+
+    tracking_number = f"TKT-{uuid4().hex[:12].upper()}"
 
     new_ticket = Ticket(
         **ticket_data.model_dump(),
-        student_id=student_id
+        student_id=student_id,
+        tracking_number=tracking_number
     )
 
     db.add(new_ticket)
-    db.commit()
-    db.refresh(new_ticket)
+
+    try:
+        db.commit()
+        db.refresh(new_ticket)
+    except Exception:
+        db.rollback()
+        raise
 
     return new_ticket
 

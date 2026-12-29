@@ -26,6 +26,7 @@ class TicketAssign(BaseModel):
 
 class TicketResponse(BaseModel):
     id: int
+    tracking_number: str
     subject: str
     description: str | None
     priority: TicketPriority
