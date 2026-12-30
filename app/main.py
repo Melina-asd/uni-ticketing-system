@@ -43,7 +43,7 @@ def health_db(db: Session = Depends(get_db)):
     return {"status": "ok", "database": "connected"}
 
 
-# ثبت روترهای نسخه اول API (هر ماژول پیشوند اختصاصی خودش را دارد)
-app.include_router(auth.router, prefix=settings.API_V1_PREFIX)
-app.include_router(users.router, prefix=settings.API_V1_PREFIX)
-app.include_router(departments.router, prefix=settings.API_V1_PREFIX)
+for prefix in {settings.API_V1_PREFIX, "/api"}:
+    app.include_router(auth.router, prefix=prefix)
+    app.include_router(users.router, prefix=prefix)
+    app.include_router(departments.router, prefix=prefix)

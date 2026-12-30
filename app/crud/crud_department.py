@@ -1,15 +1,15 @@
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models.department import Department
-from app.schemas.department import DepartmentCreate, DepartmentUpdate
-
-def normalize_department_name(name: str) -> str:
-    return name.strip()
+from app.models.ticket import Ticket, TicketStatus
+from app.models.user import User, UserRole
+from app.schemas.department import DepartmentCreate, DepartmentRead, DepartmentStaffSummary, DepartmentUpdate
 
 
 def get_department(db: Session, department_id: int) -> Department | None:
-    return db.get(Department, department_id)
+    stmt = select(Department).options(selectinload(Department.users)).where(Department.id == department_id)
+    return db.scalar(stmt)
 
 
 def get_department_by_name(db: Session, name: str) -> Department | None:
@@ -17,24 +17,66 @@ def get_department_by_name(db: Session, name: str) -> Department | None:
     return db.scalar(stmt)
 
 
-def get_departments(db: Session, skip: int = 0, limit: int = 100) -> list[Department]:
-    stmt = select(Department).order_by(Department.id.asc()).offset(skip).limit(limit)
+def get_departments(
+    db: Session,
+    skip: int = 0,
+    limit: int = 100,
+    include_inactive: bool = False,
+) -> list[Department]:
+    stmt = select(Department).options(selectinload(Department.users)).order_by(Department.id.asc())
+    if not include_inactive:
+        stmt = stmt.where(Department.is_active.is_(True))
+    stmt = stmt.offset(skip).limit(limit)
     return list(db.scalars(stmt).all())
 
 
+def serialize_department(dept: Department) -> DepartmentRead:
+    active_staff = [
+        DepartmentStaffSummary(id=u.identifier, name=u.full_name)
+        for u in sorted(dept.users, key=lambda x: x.id)
+        if u.role == UserRole.staff and u.is_active and dept.is_active
+    ]
+    return DepartmentRead(
+        id=dept.id,
+        name=dept.name,
+        is_active=dept.is_active,
+        staff=active_staff,
+        created_at=dept.created_at,
+    )
+
+
+def department_has_active_staff_or_open_tickets(db: Session, department_id: int) -> bool:
+    active_staff = db.scalar(
+        select(User.id).where(
+            User.department_id == department_id,
+            User.role == UserRole.staff,
+            User.is_active.is_(True),
+        ).limit(1)
+    )
+    if active_staff is not None:
+        return True
+    open_ticket = db.scalar(
+        select(Ticket.id).where(
+            Ticket.department_id == department_id,
+            Ticket.status != TicketStatus.closed,
+        ).limit(1)
+    )
+    return open_ticket is not None
+
+
 def create_department(db: Session, obj_in: DepartmentCreate) -> Department:
-    db_obj = Department(name=obj_in.name.strip())
+    db_obj = Department(name=obj_in.name.strip(), is_active=obj_in.is_active)
     db.add(db_obj)
     db.commit()
     db.refresh(db_obj)
     return db_obj
 
 
-def update_department(
-    db: Session, db_obj: Department, obj_in: DepartmentUpdate
-) -> Department:
+def update_department(db: Session, db_obj: Department, obj_in: DepartmentUpdate) -> Department:
     if obj_in.name is not None:
         db_obj.name = obj_in.name.strip()
+    if obj_in.is_active is not None:
+        db_obj.is_active = obj_in.is_active
     db.add(db_obj)
     db.commit()
     db.refresh(db_obj)

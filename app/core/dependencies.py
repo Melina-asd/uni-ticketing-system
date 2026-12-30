@@ -12,9 +12,7 @@ from app.core.security import decode_token
 from app.db.session import get_db
 from app.models.user import User, UserRole
 
-oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl=f"{settings.API_V1_PREFIX}/auth/login"
-)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_PREFIX}/auth/login/form")
 
 DbSession = Annotated[Session, Depends(get_db)]
 
@@ -38,12 +36,14 @@ def get_current_user(
     except JWTError:
         raise credentials_exception
 
-    if sub.isdigit():
+    if str(sub).isdigit():
         user = db.get(User, int(sub))
     else:
-        user = db.scalar(select(User).where(User.email == sub))
+        user = db.scalar(select(User).where((User.identifier == sub) | (User.email == sub)))
 
-    if user is None:
+    if user is None or not user.is_active:
+        raise credentials_exception
+    if user.role == UserRole.staff and (user.department is None or not user.department.is_active):
         raise credentials_exception
     return user
 
@@ -65,7 +65,5 @@ def require_roles(*allowed_roles: UserRole) -> Callable[[CurrentUser], User]:
 
 get_current_admin = require_roles(UserRole.admin)
 get_current_staff_or_admin = require_roles(UserRole.staff, UserRole.admin)
-
-# نام‌های مستعار استاندارد برای هماهنگی کامل با تمام روترهای پروژه
 require_admin = get_current_admin
 require_staff_or_admin = get_current_staff_or_admin
