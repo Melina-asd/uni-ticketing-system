@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import auth, tickets, messages, attachments, dashboard
+from app.routers import auth, tickets, messages, attachments, dashboard , users
 from app.core.config import settings
 
 app = FastAPI(
@@ -31,6 +31,11 @@ app.include_router(
 
 app.include_router(
     dashboard.router,
+    prefix=settings.API_V1_PREFIX,
+)
+
+app.include_router(
+    users.router,
     prefix=settings.API_V1_PREFIX,
 )
 
