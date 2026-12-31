@@ -23,6 +23,7 @@ class Ticket(Base):
     __tablename__ = "tickets"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    tracking_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
     subject: Mapped[str] = mapped_column(String(255), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     priority: Mapped[TicketPriority] = mapped_column(
@@ -38,6 +39,12 @@ class Ticket(Base):
     student_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     assigned_to: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     department_id: Mapped[int] = mapped_column(Integer, ForeignKey("departments.id"), nullable=False)
+    current_stage: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    default=1,
+    server_default="1",
+)
 
     student: Mapped["User"] = relationship(
         "User", foreign_keys=[student_id], back_populates="submitted_tickets"
@@ -54,4 +61,9 @@ class Ticket(Base):
     )
     history: Mapped[list["TicketHistory"]] = relationship(
         "TicketHistory", back_populates="ticket", cascade="all, delete-orphan"
+    )
+    referrals: Mapped[list["TicketReferral"]] = relationship(
+        "TicketReferral",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
     )

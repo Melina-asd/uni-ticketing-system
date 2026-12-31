@@ -100,7 +100,7 @@ def refresh_access_token(body: TokenRefreshRequest, db: DbSession) -> Token:
     else:
         user = db.scalar(select(User).where(User.email == sub_str))
 
-    if not user:
+    if not user or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="┌ر╪د╪▒╪ذ╪▒ ┘à╪▒╪ز╪ذ╪╖ ╪ذ╪د ╪ز┘ê┌ر┘ █î╪د┘╪ز ┘╪┤╪».",

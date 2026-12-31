@@ -27,13 +27,27 @@ ALLOWED_TYPES = {
 def check_ticket_access(ticket: Ticket, current_user) -> None:
     if current_user.role == UserRole.student:
         allowed = ticket.student_id == current_user.id
+
     elif current_user.role == UserRole.staff:
-        allowed = (
+        same_department = (
             current_user.department_id is not None
             and ticket.department_id == current_user.department_id
         )
+
+        assigned_staff = ticket.assigned_to == current_user.id
+
+        queue_coordinator = (
+            ticket.assigned_to is None
+            and current_user.coordinates_queue
+        )
+
+        allowed = same_department and (
+            assigned_staff or queue_coordinator
+        )
+
     elif current_user.role == UserRole.admin:
         allowed = True
+
     else:
         allowed = False
 

@@ -4,6 +4,7 @@ from .ticket import Ticket, TicketStatus, TicketPriority
 from .message import Message
 from .attachment import Attachment
 from .ticket_history import TicketHistory
+from .ticket_referral import TicketReferral
 
 __all__ = [
     "Department",
@@ -15,4 +16,5 @@ __all__ = [
     "Message",
     "Attachment",
     "TicketHistory",
+    "TicketReferral",
 ]

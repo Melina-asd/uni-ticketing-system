@@ -11,15 +11,26 @@ router = APIRouter(tags=["Messages"])
 
 
 def check_ticket_access(ticket: Ticket, current_user) -> None:
-    """Check whether the current user can access this ticket."""
+    """Check whether the user can access this ticket."""
 
     if current_user.role == UserRole.student:
         allowed = ticket.student_id == current_user.id
 
     elif current_user.role == UserRole.staff:
-        allowed = (
+        same_department = (
             current_user.department_id is not None
             and ticket.department_id == current_user.department_id
+        )
+
+        assigned_staff = ticket.assigned_to == current_user.id
+
+        queue_coordinator = (
+            ticket.assigned_to is None
+            and current_user.coordinates_queue
+        )
+
+        allowed = same_department and (
+            assigned_staff or queue_coordinator
         )
 
     elif current_user.role == UserRole.admin:
@@ -54,12 +65,20 @@ def get_ticket_messages(
 
     check_ticket_access(ticket, current_user)
 
-    return (
-        db.query(Message)
-        .filter(Message.ticket_id == ticket_id)
-        .order_by(Message.created_at.asc(), Message.id.asc())
-        .all()
+    query = db.query(Message).filter(
+        Message.ticket_id == ticket_id
     )
+
+    if current_user.role == UserRole.student:
+        query = query.filter(Message.is_internal.is_(False))
+
+    elif current_user.role == UserRole.staff:
+        query = query.filter(Message.stage_number == ticket.current_stage)
+
+    return query.order_by(
+        Message.created_at.asc(),
+        Message.id.asc(),
+    ).all()
 
 
 @router.post(
@@ -83,10 +102,21 @@ def create_ticket_message(
 
     check_ticket_access(ticket, current_user)
 
+    if (
+        message_data.is_internal
+        and current_user.role == UserRole.student
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Students cannot send internal messages",
+        )
+
     message = Message(
         body=message_data.body,
         ticket_id=ticket_id,
         sender_id=current_user.id,
+        is_internal=message_data.is_internal,
+        stage_number=ticket.current_stage,
     )
 
     db.add(message)

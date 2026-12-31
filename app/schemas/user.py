@@ -17,6 +17,8 @@ class UserCreate(UserBase):
     password: str = Field(min_length=8, max_length=128)
     role: UserRole = UserRole.student
     department_id: int | None = None
+    is_active: bool = True
+    coordinates_queue: bool = False
 
 
 class UserUpdate(BaseModel):
@@ -24,30 +26,37 @@ class UserUpdate(BaseModel):
     password: str | None = Field(default=None, min_length=8, max_length=128)
     role: UserRole | None = None
     department_id: int | None = None
+    is_active: bool | None = None
+    coordinates_queue: bool | None = None
 
 
 class UserRead(UserBase):
     id: int
     role: UserRole
     department_id: int | None = None
+    is_active: bool
+    coordinates_queue: bool
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
 
 
-
 class UserAdminCreate(BaseModel):
     email: EmailStr
-    password: str = Field(..., min_length=8)
+    password: str = Field(..., min_length=8, max_length=128)
     role: UserRole = UserRole.student
     department_id: int | None = None
+    is_active: bool = True
+    coordinates_queue: bool = False
 
 
 class UserAdminUpdate(BaseModel):
     email: EmailStr | None = None
-    password: str | None = Field(None, min_length=8)
+    password: str | None = Field(None, min_length=8, max_length=128)
     role: UserRole | None = None
     department_id: int | None = None
+    is_active: bool | None = None
+    coordinates_queue: bool | None = None
 
 
 class UserSelfUpdate(BaseModel):
