@@ -39,6 +39,12 @@ class Ticket(Base):
     student_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     assigned_to: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     department_id: Mapped[int] = mapped_column(Integer, ForeignKey("departments.id"), nullable=False)
+    current_stage: Mapped[int] = mapped_column(
+    Integer,
+    nullable=False,
+    default=1,
+    server_default="1",
+)
 
     student: Mapped["User"] = relationship(
         "User", foreign_keys=[student_id], back_populates="submitted_tickets"
@@ -55,4 +61,9 @@ class Ticket(Base):
     )
     history: Mapped[list["TicketHistory"]] = relationship(
         "TicketHistory", back_populates="ticket", cascade="all, delete-orphan"
+    )
+    referrals: Mapped[list["TicketReferral"]] = relationship(
+        "TicketReferral",
+        back_populates="ticket",
+        cascade="all, delete-orphan",
     )

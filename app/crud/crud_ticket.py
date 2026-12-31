@@ -48,6 +48,8 @@ def get_tickets(
     student_id: int | None = None,
     assigned_to: int | None = None,
     department_id: int | None = None,
+    unassigned_only: bool = False,
+    include_unassigned: bool = False,
     status: TicketStatus | None = None,
     priority: TicketPriority | None = None,
     skip: int = 0,
@@ -60,11 +62,20 @@ def get_tickets(
     if student_id is not None:
         query = query.filter(Ticket.student_id == student_id)
 
-    if assigned_to is not None:
-        query = query.filter(Ticket.assigned_to == assigned_to)
-
     if department_id is not None:
         query = query.filter(Ticket.department_id == department_id)
+
+    if include_unassigned and assigned_to is not None:
+        query = query.filter(
+            (Ticket.assigned_to == assigned_to)
+            | (Ticket.assigned_to.is_(None))
+        )
+    else:
+        if assigned_to is not None:
+            query = query.filter(Ticket.assigned_to == assigned_to)
+
+        if unassigned_only:
+            query = query.filter(Ticket.assigned_to.is_(None))
 
     if status is not None:
         query = query.filter(Ticket.status == status)
