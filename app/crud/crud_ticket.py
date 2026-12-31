@@ -3,6 +3,7 @@ from uuid import uuid4
 from app.models.ticket_history import TicketHistory
 from app.models.ticket import Ticket, TicketStatus, TicketPriority
 from app.schemas.ticket import TicketCreate
+from app.models.ticket_referral import TicketReferral
 
 
 def create_ticket(
@@ -53,7 +54,8 @@ def get_tickets(
     status: TicketStatus | None = None,
     priority: TicketPriority | None = None,
     skip: int = 0,
-    limit: int = 100
+    limit: int = 100,
+    paginate: bool = True,
 ) -> list[Ticket]:
     """Get tickets with optional filters."""
 
@@ -83,13 +85,45 @@ def get_tickets(
     if priority is not None:
         query = query.filter(Ticket.priority == priority)
 
-    return (
-        query.order_by(Ticket.created_at.desc())
-        .offset(skip)
-        .limit(limit)
-        .all()
+    query = query.order_by(
+        Ticket.created_at.desc(),
+        Ticket.id.desc()
     )
 
+    if paginate:
+        query = query.offset(skip).limit(limit)
+
+    return query.all()
+
+def get_referred_tickets(
+    db: Session,
+    staff_id: int,
+    department_id: int,
+    status: TicketStatus | None = None,
+    priority: TicketPriority | None = None,
+) -> list[Ticket]:
+    """Get tickets previously referred by this staff member."""
+
+    query = (
+        db.query(Ticket)
+        .join(
+            TicketReferral,
+            TicketReferral.ticket_id == Ticket.id
+        )
+        .filter(
+            TicketReferral.referred_by == staff_id,
+            Ticket.department_id == department_id,
+        )
+        .distinct()
+    )
+
+    if status is not None:
+        query = query.filter(Ticket.status == status)
+
+    if priority is not None:
+        query = query.filter(Ticket.priority == priority)
+
+    return query.order_by(Ticket.created_at.desc()).all()
 
 def update_ticket_status(
     db: Session,

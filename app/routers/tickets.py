@@ -13,6 +13,7 @@ from app.schemas.user import UserRead
 from app.schemas.ticket import (
     TicketCreate,
     TicketResponse,
+    TicketArchiveSummary,
     TicketStatusUpdate,
     TicketAssign,
 )
@@ -52,24 +53,45 @@ def create_ticket(
     )
 
 
-@router.get("/tickets", response_model=list[TicketResponse])
+@router.get(
+    "/tickets",
+    response_model=list[TicketResponse | TicketArchiveSummary],
+)
 def get_tickets(
     db: DbSession,
     current_user: CurrentUser,
-    status_filter: TicketStatus | None = Query(default=None, alias="status"),
+    status_filter: str | None = Query(default=None, alias="status"),
     priority: TicketPriority | None = None,
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=100, ge=1, le=100),
 ):
-    filters = {
-        "status": status_filter,
-        "priority": priority,
-        "skip": skip,
-        "limit": limit,
+    status_mapping = {
+        "pending": TicketStatus.registered,
+        "in_progress": TicketStatus.in_progress,
+        "answered": TicketStatus.answered,
+        "closed": TicketStatus.closed,
     }
 
+    allowed_statuses = set(status_mapping) | {"referred"}
+
+    if status_filter is not None and status_filter not in allowed_statuses:
+        raise HTTPException(
+            status_code=422,
+            detail="Invalid ticket status",
+        )
+
     if current_user.role == UserRole.student:
-        filters["student_id"] = current_user.id
+        if status_filter == "referred":
+            return []
+
+        return crud_ticket.get_tickets(
+            db=db,
+            student_id=current_user.id,
+            status=status_mapping.get(status_filter),
+            priority=priority,
+            skip=skip,
+            limit=limit,
+        )
 
     elif current_user.role == UserRole.staff:
         if current_user.department_id is None:
@@ -78,14 +100,74 @@ def get_tickets(
                 detail="Staff member has no assigned department",
             )
 
-        if current_user.coordinates_queue:
-            filters["department_id"] = current_user.department_id
-            filters["assigned_to"] = current_user.id
-            filters["include_unassigned"] = True
-        else:
-            filters["assigned_to"] = current_user.id
+        active_tickets = []
 
-    return crud_ticket.get_tickets(db=db, **filters)
+        if status_filter != "referred":
+            active_filters = {
+                "status": status_mapping.get(status_filter),
+                "priority": priority,
+                "skip": 0,
+                "limit": limit,
+                "paginate": False,
+            }
+
+            if current_user.coordinates_queue:
+                active_filters["department_id"] = current_user.department_id
+                active_filters["assigned_to"] = current_user.id
+                active_filters["include_unassigned"] = True
+            else:
+                active_filters["assigned_to"] = current_user.id
+
+            active_tickets = crud_ticket.get_tickets(
+                db=db,
+                **active_filters,
+            )
+
+        archive_summaries = []
+
+        if status_filter in (None, "referred"):
+            archived_tickets = crud_ticket.get_referred_tickets(
+                db=db,
+                staff_id=current_user.id,
+                department_id=current_user.department_id,
+                status=None,
+                priority=priority,
+            )
+
+            active_ids = {ticket.id for ticket in active_tickets}
+
+            archive_summaries = [
+                TicketArchiveSummary(
+                    id=ticket.id,
+                    tracking_number=ticket.tracking_number,
+                    subject=ticket.subject,
+                    priority=ticket.priority,
+                    created_at=ticket.created_at,
+                    status="referred",
+                )
+                for ticket in archived_tickets
+                if ticket.id not in active_ids
+            ]
+
+        combined = list(active_tickets) + archive_summaries
+
+        combined.sort(
+            key=lambda ticket: (ticket.created_at, ticket.id),
+            reverse=True,
+        )
+
+        return combined[skip:skip + limit]
+
+    if status_filter == "referred":
+        return []
+
+    return crud_ticket.get_tickets(
+        db=db,
+        status=status_mapping.get(status_filter),
+        priority=priority,
+        skip=skip,
+        limit=limit,
+    )
 
 
 @router.get("/tickets/{ticket_id}", response_model=TicketResponse)

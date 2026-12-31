@@ -4,6 +4,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.ticket import TicketPriority, TicketStatus
 
+from typing import Literal
+
 
 class TicketCreate(BaseModel):
     subject: str = Field(
@@ -37,3 +39,11 @@ class TicketResponse(BaseModel):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+class TicketArchiveSummary(BaseModel):
+    id: int
+    tracking_number: str
+    subject: str
+    priority: TicketPriority
+    created_at: datetime
+    status: Literal["referred"]
